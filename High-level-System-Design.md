@@ -59,16 +59,16 @@ In the following diagram find the components that are both external and part of 
 ![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX.png)
 
 ##### External components:
-- WAQI API: source of data through a JSON API, it is limited to 1000 requests per second.
-- Twitter: Platform where a "Twitter Publisher" lambda would post tweets.
-- Other/Email: Any email platform that would require it's own lambda or mechanism in order to send in notifications.
+- **WAQI API**: source of data through a JSON API, it is limited to 1000 requests per second.
+- **Twitter**: Platform where a "Twitter Publisher" lambda would post tweets.
+- **Other/Email**: Any email platform that would require it's own lambda or mechanism in order to send in notifications.
 
 #### Owned components:
-- WAQI CityFeed Lambda: Triggered every 5 minutes by a programmatic Cloudwatch event, This lambda performs one or more GET requests to the WAQI API to obtain data for a single city feed. If a city has **N** air stations collecting data, the lambda would perform 10 requets(one per station) to gather complete data for such city. Data will be packed in a single JSON object and publish into an SQS queue.
-- CityFeed SQS: will serve as delivery mechanism for raw city feed data obtained by WAQI CityFeed Lambda.
-- Feed Processor Lambda: consumes CityFeed SQS messages, and processes them to produce a Notification object. Notification object which contains the final notification message. Feed Processor Lambda will publish this to one or more SNS topics for publishing through different delivery methods.
-- Publisher SNS Topics: each publisher sns topics represents a delivery mechanism of a notification, as such a Twitter publisher SNS topic should be consumed by a subscriber(lambda) capable of delivering the message to the Twitter platform. This pattern allow extension of other specialized delivery mechanisms, such as emal, or any other not yet implemented.
-- Publisher Lambdas: a publisher lambda funcions consumes a designed SNS topic, to obtain the notification message and executes the logic to deliver it to it's final recipient. An example of a publisher Lambda, is a Twitter Publisher lambda, which should be capable of taking any message received through the SNS topic, and publish it directly on the Twitter platform, for instance, through a "tweet" of a determined account.
+- **WAQI CityFeed Lambda**: Triggered every 5 minutes by a programmatic Cloudwatch event, This lambda performs one or more GET requests to the WAQI API to obtain data for a single city feed. If a city has **N** air stations collecting data, the lambda would perform 10 requets(one per station) to gather complete data for such city. Data will be packed in a single JSON object and publish into an SQS queue.
+- **CityFeed SQS**: will serve as delivery mechanism for raw city feed data obtained by WAQI CityFeed Lambda.
+- **Feed Processor Lambda**: consumes CityFeed SQS messages, and processes them to produce a Notification object. Notification object which contains the final notification message. Feed Processor Lambda will publish this to one or more SNS topics for publishing through different delivery methods.
+- **Publisher SNS Topics**: each publisher sns topics represents a delivery mechanism of a notification, as such a Twitter publisher SNS topic should be consumed by a subscriber(lambda) capable of delivering the message to the Twitter platform. This pattern allow extension of other specialized delivery mechanisms, such as emal, or any other not yet implemented.
+- **Publisher Lambdas**: a publisher lambda funcions consumes a designed SNS topic, to obtain the notification message and executes the logic to deliver it to it's final recipient. An example of a publisher Lambda, is a Twitter Publisher lambda, which should be capable of taking any message received through the SNS topic, and publish it directly on the Twitter platform, for instance, through a "tweet" of a determined account.
 
 #### End-to-End flow of notifications sequence diagram
 ![airQuality-mx-sequence-diagram](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality+notification+flow.svg)
