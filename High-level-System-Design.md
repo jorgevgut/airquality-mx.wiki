@@ -1,15 +1,14 @@
 ## AirQualityMx high level system design
 
-===
 
-### Concepts/Acronyms
+### Definitions Acronyms
 - AQI: Air Quality Index
 - AWS: Amazon Web Services
 - US EPA: United States Environmental Protection Agency
 - MIT License: Permissive License by Massachusetts Institute of Technology used in open-source software.
 - WAQI: [The World Air Quality Index project](https://waqi.info/)
+- City feed: represents the data feed from a supported city, includes one or more stations.
 
-===
 
 ### Abstract
 This project aims to use public data of air quality stations located in Mexico, and use this data to send notifications to a given user in a near-realtime fashion. The system will be Cloud based and notifications may be published to the public while providing corresponding attribution(s) to the data source(s).
@@ -45,3 +44,33 @@ Additionally, this project targets the open-source software development communit
 ### End-to-End flow of notifications sequence diagram
 
 ### Cost
+
+#### Summary
+Main cities to support are Mexico City, Guadalajara and Monterrey, as Mexico city is separated in 16 town halls, we shall consider initial estimation of 18 city feeds. And also calculate cost in the long term to support up to 100 city feeds in Mexico.
+Initial monthly cost (Considering up to 18 city feeds): 19.90 + 0.57(CloudWatch) + 0.19(Sqs) = **$20.66 USD**
+Long Term monthly cost (up to 100 city feeds): 55.00 + 2.60(CloudWatch) + 1.03 (Sqs)= **58.63**
+
+Estiamted cost goes as follows (per supported city feed):
+- Cloudwatch events: $1.00US per 1 Million
+- - Estimated calls per month: 8640 (every 5 mins for 30 days)
+- - cloudwatch cost per feed per month: $0.02592 USD
+- SNS topic messages: No charge for deliveries to Lambdas or SQS on proposed design
+- - _If opt for SNS email/email-JSON delivery, cost is $2.00 per 100,000__
+- - _SMS messages maximum price for both USA and Mexico networks is 0.027$USD per message_
+- SQS standard queue: $0.0000004 per request
+- - **Max Monthly cost per feed**: $0.010368‬ USD
+- Lambda functions: combined cost based on number of requests (assuming 128MB memory and execution lasting 10 seconds)
+- - Waqi Get City Feed (avg **8640  requests** per 30 day executions per **City feed**)
+- - Feed Processor (avg **8640 requests** per 30 day executions per **City feed**) 
+- - Publisher Lambda:(avg **8640 requests** per 30 day execution per **City feed**)
+- - **total cost detailed**: given (1M requests / (3*8640) requests) -> 1Million is 38.59x monthly requests per feed. Hence 21.03 / 38.59 would be the approximate cost of monthly usage. per feed.
+-- **total cost**: ~$0.55USD x NumberCityFeeds Monthly(30 day).
+-- ** 30 day number of requests per City Feed **: 25920
+
+#### Lambda detailed pricing reference
+Memory:  $0.0000002083 - 128MB memory on 100ms -> **0.00002083 per 10 seconds/128MB**
+Request: $0.20 per 1M requests 
+
+Combined: assuming each lambda request lasted 10 seconds and used 128mb of memory during this execution.
+Duration cost per 1 Million requests: 0.00002083 * 1000000 = $20.83
+Estimated combined cost of 1 Million requests: 20.83 + 0.20 = **$21.03 USD**
