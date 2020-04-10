@@ -1,12 +1,16 @@
 ## AirQualityMx high level system design
+
 ===
+
 ### Concepts/Acronyms
 - AQI: Air Quality Index
 - AWS: Amazon Web Services
 - US EPA: United States Environmental Protection Agency
 - MIT License: Permissive License by Massachusetts Institute of Technology used in open-source software.
 - WAQI: [The World Air Quality Index project](https://waqi.info/)
+
 ===
+
 ### Abstract
 This project aims to use public data of air quality stations located in Mexico, and use this data to send notifications to a given user in a near-realtime fashion. The system will be Cloud based and notifications may be published to the public while providing corresponding attribution(s) to the data source(s).
 
@@ -36,7 +40,7 @@ Additionally, this project targets the open-source software development communit
 - Notifications on areas that are not located in Mexico.
 
 ### Proposed Architecture
-![](s3://shared-jogeavi/public-read/AirQuality-MX.png)
+![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX.png)
 
 ### End-to-End flow of notifications sequence diagram
 
