@@ -49,7 +49,7 @@ Additionally, this project targets the open-source software development communit
 ![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX.png)
 
 ### End-to-End flow of notifications sequence diagram
-
+![airQuality-mx-sequence-diagram](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality+notification+flow.svg)
 ### Monthly Cost (30 day)
 _Costs exclude email/sms publishing_
 - Up to **$20.66** (Mexico city, Guadalajara, Monterrey)
