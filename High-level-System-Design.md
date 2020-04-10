@@ -24,6 +24,11 @@ Additionally, this project targets the open-source software development communit
 - Users: anyone interested in using or actively using this system with the intention of receiving air quality notifications in a supported area(Mexico).
 - Open-source community: anyone insterested in using this software for learning purposes or those allowed by MIT License.
 
+### Assumptions
+- Each "feed" or "city feed" represents all the stations within a Mexican city.
+- Mexico city is an exception and counts as 16 "feeds" due to it's town hall("delegaciones") system.
+- Adding support to a new city(becoming a "supported city feed") is treated as separate from this design, assume this is done manually. 
+
 ### Supported use-cases
 - System is able to access AQI data from WAQI's programmatic API.
 - Users can be notified when any station located in a determined city reaches 51 points or more in the [AQI scale](https://aqicn.org/scale/)
@@ -37,17 +42,25 @@ Additionally, this project targets the open-source software development communit
 - Any form of user data collection: no data will be collected at this stage. However if a thirdparty uses the source code of this project under the terms of the MIT License, they might be able to do so.
 - Notifications messages specific to an individual "station" within a city.
 - Notifications on areas that are not located in Mexico.
+- Search/Lookup functionality
+- Automation of setup for adding support of cities.
 
 ### Proposed Architecture
 ![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX.png)
 
 ### End-to-End flow of notifications sequence diagram
 
-### Cost
+### Monthly Cost (30 day)
+_Costs exclude email/sms publishing_
+- Up to **$20.66** (Mexico city, Guadalajara, Monterrey)
+- Up to **$58.63** for 100 cities (Mexico city is special case, counts as 16 cities on its own)
 
-#### Summary
+#### Details: how cost was calculated
+
 Main cities to support are Mexico City, Guadalajara and Monterrey, as Mexico city is separated in 16 town halls, we shall consider initial estimation of 18 city feeds. And also calculate cost in the long term to support up to 100 city feeds in Mexico.
+
 Initial monthly cost (Considering up to 18 city feeds): 19.90 + 0.57(CloudWatch) + 0.19(Sqs) = **$20.66 USD**
+
 Long Term monthly cost (up to 100 city feeds): 55.00 + 2.60(CloudWatch) + 1.03 (Sqs)= **58.63**
 
 Estiamted cost goes as follows (per supported city feed):
