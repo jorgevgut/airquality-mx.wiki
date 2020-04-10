@@ -36,7 +36,8 @@ Additionally, this project targets the open-source software development communit
 - Notifications on areas that are not located in Mexico.
 
 ### Proposed Architecture
-![AirQuality high level design](https://drive.google.com/file/d/1liwriiaWPon6-SPuzpTqVH4fJyxkmu_7/view?usp=sharing)
+![](s3://shared-jogeavi/public-read/AirQuality-MX.png)
+
 ### End-to-End flow of notifications sequence diagram
 
 ### Cost
