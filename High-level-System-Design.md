@@ -1,9 +1,11 @@
-## AirQualityMx high level system design
-
+# AirQualityMx high level system design
 
 ### Definitions Acronyms
 - AQI: Air Quality Index
 - AWS: Amazon Web Services
+- API: application program interface
+- SQS: Simple Queue Service (from AWS)
+- SNS: Simple notification service(from AWS)
 - US EPA: United States Environmental Protection Agency
 - MIT License: Permissive License by Massachusetts Institute of Technology used in open-source software.
 - WAQI: [The World Air Quality Index project](https://waqi.info/)
@@ -15,7 +17,7 @@ This project aims to use public data of air quality stations located in Mexico, 
 
 ### Goal/Objectives
 
-To freely provide near-realtime notifications regarding air quality in Mexico. This will allow users to get notified if air quality changes allowing them to knowingly take actions to safeguard their health, for instance _deciding not to go out if airquality is not good, or doing outdoors activities when air quality is good_. Provided AQI will use the AQI US-EPA 2016 standard.
+Provide a suitable system architecture which would freely provide near-realtime notifications regarding air quality in Mexico. This will allow users to get notified if air quality changes allowing them to knowingly take actions to safeguard their health, for instance _deciding not to go out if airquality is not good, or doing outdoors activities when air quality is good_. Provided AQI will use the AQI US-EPA 2016 standard. This high level design does not inted to dive into the specifics of implementation of the presented components.
 
 Additionally, this project targets the open-source software development community, to share the code of this project, as long as guidance/practices/methodologies used in its development.
 
@@ -25,9 +27,11 @@ Additionally, this project targets the open-source software development communit
 - Open-source community: anyone insterested in using this software for learning purposes or those allowed by MIT License.
 
 ### Assumptions
+- This is a **high level** design, is not ment to hold specifics of implementation of the presented components on this system.
 - Each "feed" or "city feed" represents all the stations within a Mexican city.
 - Mexico city is an exception and counts as 16 "feeds" due to it's town hall("delegaciones") system.
 - Adding support to a new city(becoming a "supported city feed") is treated as separate from this design, assume this is done manually. 
+- Data obtained from the **World Air Quality Project** programmatic API is considered the **source of truth**
 
 ### Supported use-cases
 - System is able to access AQI data from WAQI's programmatic API.
@@ -45,11 +49,108 @@ Additionally, this project targets the open-source software development communit
 - Search/Lookup functionality
 - Automation of setup for adding support of cities.
 
-### Proposed Architecture
+## Proposal
+### Architecture
+The proposed system will used Cloud based services in AWS, it relies on Cloudwatch events to trigger periodic calls to the data source, and uses AWS Lambdas, SNS topics and SQS queues to deliver the data to its final destination.
+
+#### Architecture diagram
+In the following diagram find the components that are both external and part of the the system.
+
 ![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX.png)
 
-### End-to-End flow of notifications sequence diagram
+##### External components:
+- WAQI API: source of data through a JSON API, it is limited to 1000 requests per second.
+- Twitter: Platform where a "Twitter Publisher" lambda would post tweets.
+- Other/Email: Any email platform that would require it's own lambda or mechanism in order to send in notifications.
+
+#### Owned components:
+- WAQI CityFeed Lambda: Triggered every 5 minutes by a programmatic Cloudwatch event, This lambda performs one or more GET requests to the WAQI API to obtain data for a single city feed. If a city has **N** air stations collecting data, the lambda would perform 10 requets(one per station) to gather complete data for such city. Data will be packed in a single JSON object and publish into an SQS queue.
+- CityFeed SQS: will serve as delivery mechanism for raw city feed data obtained by WAQI CityFeed Lambda.
+- Feed Processor Lambda: consumes CityFeed SQS messages, and processes them to produce a Notification object. Notification object which contains the final notification message. Feed Processor Lambda will publish this to one or more SNS topics for publishing through different delivery methods.
+- Publisher SNS Topics: each publisher sns topics represents a delivery mechanism of a notification, as such a Twitter publisher SNS topic should be consumed by a subscriber(lambda) capable of delivering the message to the Twitter platform. This pattern allow extension of other specialized delivery mechanisms, such as emal, or any other not yet implemented.
+- Publisher Lambdas: a publisher lambda funcions consumes a designed SNS topic, to obtain the notification message and executes the logic to deliver it to it's final recipient. An example of a publisher Lambda, is a Twitter Publisher lambda, which should be capable of taking any message received through the SNS topic, and publish it directly on the Twitter platform, for instance, through a "tweet" of a determined account.
+
+#### End-to-End flow of notifications sequence diagram
 ![airQuality-mx-sequence-diagram](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality+notification+flow.svg)
+
+### Data structures
+
+#### Sample WAQI API /feed/:city response
+```
+{
+    "status": "ok",
+    "data": {
+        "aqi": 33,
+        "idx": 391,
+        "attributions": [
+            {
+                "url": "http://sinaica.inecc.gob.mx/",
+                "name": "INECC - Instituto Nacional de Ecolog&iacute;a y Cambio Clim&aacute;tico",
+                "logo": "Mexico-INECC.png"
+            },
+            {
+                "url": "https://waqi.info/",
+                "name": "World Air Quality Index Project"
+            }
+        ],
+        "city": {
+            "geo": [
+                20.680450840176,
+                -103.39873310432
+            ],
+            "name": "Vallarta, Guadalajara, Mexico",
+            "url": "https://aqicn.org/city/mexico/guadalajara/vallarta"
+        },
+        "dominentpol": "o3",
+        "iaqi": {
+            "co": {
+                "v": 2.1
+            },
+            "h": {
+                "v": 11.3
+            },
+            "no2": {
+                "v": 5.8
+            },
+            "o3": {
+                "v": 33
+            },
+            "p": {
+                "v": 845
+            },
+            "pm10": {
+                "v": 21
+            },
+            "t": {
+                "v": 33.1
+            },
+            "w": {
+                "v": 5
+            },
+            "wg": {
+                "v": 13
+            }
+        },
+        "time": {
+            "s": "2020-04-09 19:00:00",
+            "tz": "-05:00",
+            "v": 1586458800
+        },
+        "debug": {
+            "sync": "2020-04-10T09:26:23+09:00"
+        }
+    }
+}
+```
+**Note: it was decided that specific structures in this project a not part of this high level design.**
+
+#### Implementation plan
+See **assumptions** I'm just one developer, so I'll keep this simple.
+- Complete everything -> days
+- Never surrender -> weeks
+- Publish process on yotube -> not even god knows
+
+## Costs
 ### Monthly Cost (30 day)
 _Costs exclude email/sms publishing_
 - Up to **$20.66** (Mexico city, Guadalajara, Monterrey)
