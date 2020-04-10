@@ -32,6 +32,12 @@ Additionally, this project targets the open-source software development communit
 - Mexico city is an exception and counts as 16 "feeds" due to it's town hall("delegaciones") system.
 - Adding support to a new city(becoming a "supported city feed") is treated as separate from this design, assume this is done manually. 
 - Data obtained from the **World Air Quality Project** programmatic API is considered the **source of truth**
+- Data retrieval frequency is initially set at **every 5 minutes**.
+
+### Limitations & Unknowns
+- As per WAQI's terms ["The data can not be redistributed as cached or archived data"](https://aqicn.org/api/tos/)
+- WAQI's data seems presented as "real-time", however there's no confirmed **update frequency** for specific cities.
+- There's no known **push** method to listen for data changes in WAQI's API, so we "pull" every 5 minutes via GET HTTP request.
 
 ### Supported use-cases
 - System is able to access AQI data from WAQI's programmatic API.
