@@ -12,7 +12,12 @@
 - MIT License: Permissive License by Massachusetts Institute of Technology used in open-source software.
 - WAQI: [The World Air Quality Index project](https://waqi.info/)
 - City feed: represents the data feed from a supported city, includes one or more stations.
-
+### Change log (since [rev 1](https://github.com/jorgevgut/airquality-mx/wiki/High-level-System-Design/7226cfd5db455ce390dac95eaa6b4457d77fbee5))
+- revision 2:
+    - Feed stream: replaces City feed SQS to publish new feeds, and triggers events when record change is detected.
+    - WaqiCityFeed Lambda: lambda can gather feed from multiple cities at once, number of cities may be selected judisciosly based on total stations across all cities.
+    - Added assumptions/unknowns: cost updates
+    - TODO: update System Architecture Diagram
 
 ### Abstract
 This project aims to use public data of air quality stations located in Mexico, and use this data to send notifications to a given user in a near-realtime fashion. The system will be Cloud based and notifications may be published to the public while providing corresponding attribution(s) to the data source(s).
@@ -76,15 +81,50 @@ In the following diagram find the components that are both external and part of 
 - **Other/Email**: Any email platform that would require it's own lambda or mechanism in order to send in notifications.
 
 #### Owned components:
-- **WAQI CityFeed Lambda**: Triggered every 5 minutes by a programmatic Cloudwatch event, This lambda performs one or more GET requests to the WAQI API to obtain data for a single city feed. If a city has **N** air stations collecting data, the lambda would perform 10 requets(one per station) to gather complete data for such city. Data will be packed in a single JSON object and publish into an SQS queue.
-- **CityFeed SQS**: will serve as delivery mechanism for raw city feed data obtained by WAQI CityFeed Lambda.
-- **Feed Processor Lambda**: consumes CityFeed SQS messages, and processes them to produce a Notification object. Notification object which contains the final notification message. Feed Processor Lambda will publish this to one or more SNS topics for publishing through different delivery methods.
+- **WAQI CityFeed Lambda**: Triggered every 5 minutes by a programmatic Cloudwatch event, This lambda performs one or more GET requests to the WAQI API to obtain data for a single city feed. If a city has **N** air stations collecting data, the lambda would perform 10 requets(one per station) to gather complete data for such city. Data will be packed in a single JSON object defined by an ownder DTO and store it on DynamoDB(Feed Stream).
+- **Feed Stream**: will serve as delivery mechanism for raw city feed data obtained by WAQI CityFeed Lambda. They way it works is that as a DynamoDB database, in can trigger events when a determined record changes. This is done by using a unique Key value supported by DTO.
+- **Feed Processor Lambda**: consumes CityFeed Streams event changes and retrieves feed value from DynamoDB, then processes them to produce a Notification object. Notification object which contains the final notification message. Feed Processor Lambda will publish this to one or more SNS topics for publishing through different delivery methods.
+
 - **Publisher SNS Topics**: each publisher sns topics represents a delivery mechanism of a notification, as such a Twitter publisher SNS topic should be consumed by a subscriber(lambda) capable of delivering the message to the Twitter platform. This pattern allow extension of other specialized delivery mechanisms, such as emal, or any other not yet implemented.
+
 - **Publisher Lambdas**: a publisher lambda funcions consumes a designed SNS topic, to obtain the notification message and executes the logic to deliver it to it's final recipient. An example of a publisher Lambda, is a Twitter Publisher lambda, which should be capable of taking any message received through the SNS topic, and publish it directly on the Twitter platform, for instance, through a "tweet" of a determined account.
 
 #### End-to-End flow of notifications sequence diagram
-![airQuality-mx-sequence-diagram](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality+notification+flow.svg)
+![airQuality-mx-sequence-diagram v2](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality+flow+v2.svg)
+<!--
+source:
+title AirQuality notification flow:v2 with Dynamo Streams
 
+participant CloudWatch
+participant WaqiCityFeedLambda
+participant WaqiApi
+database Feed Stream
+participant Feed Processor
+participant SnsPublisher
+participant PublisherLambda
+
+entryspacing 0.9
+CloudWatch->WaqiCityFeedLambda: trigger every 5min
+WaqiCityFeedLambda->WaqiCityFeedLambda: exec 1 lambda request
+
+
+group Request [foreach city in cities]
+group ByCity [foreach station in stations]
+WaqiCityFeedLambda->WaqiApi: HttpGET -> feed
+end
+end 
+note over Feed Stream:Prev(revision 1):FeedStream was SQS queue\nAs of revision 2: FeedStream represents DynamoDB\nwith "streams" in can trigger events on data change\nbased on a "key" unique per DTO instance
+WaqiApi->Feed Stream: publish/store cityFeed DTO
+Feed Stream->Feed Processor: start lambda execution
+
+note over Feed Processor: Apply business logic\nto determine which notifications\nwill be sent
+note over PublisherLambda:Publisher lambdas are agnostic to\nimplementation, may be done in\n any programming language\nor use alternate delivery\nmechanishm such as email/sns
+
+
+Feed Processor->SnsPublisher:send over SnsPublisher topics
+SnsPublisher->PublisherLambda: pass notification
+
+ -->
 ### Data structures
 
 #### Sample WAQI API /feed/:city response
@@ -163,7 +203,10 @@ See **assumptions** I'm just one developer, so I'll keep this simple.
 - Publish process on yotube -> not even god knows
 
 ## Costs
-### Monthly Cost (30 day)
+### Monthly Cost (30 day) (design v2)
+Exact cost be calculated. Estimates asume a reduction of aprox. 3x from initial cost estimation.
+Assumed cost -> aprox Up to **$20.00** for 100 cities 
+### Monthly Cost (30 day) (initial design v1)
 _Costs exclude email/sms publishing_
 - Up to **$20.66** (Mexico city, Guadalajara, Monterrey)
 - Up to **$58.63** for 100 cities (Mexico city is special case, counts as 16 cities on its own)
