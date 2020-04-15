@@ -4,6 +4,8 @@
 - AQI: Air Quality Index
 - AWS: Amazon Web Services
 - API: application program interface
+- DTO: Data transfer object
+- ETA: estimated time of arrival(used to describe how long something might take until it's done)
 - SQS: Simple Queue Service (from AWS)
 - SNS: Simple notification service(from AWS)
 - US EPA: United States Environmental Protection Agency
@@ -33,11 +35,15 @@ Additionally, this project targets the open-source software development communit
 - Adding support to a new city(becoming a "supported city feed") is treated as separate from this design, assume this is done manually. 
 - Data obtained from the **World Air Quality Project** programmatic API is considered the **source of truth**
 - Data retrieval frequency is initially set at **every 5 minutes**.
+- Notifications sent(ex. in the form of a Tweet) will be validated, won't send the same notification twice(only if there are changes).
+- Data communication between components will be by using DTOs. Future integrations may use DTO data structure to integrate.
 
 ### Limitations & Unknowns
 - As per WAQI's terms ["The data can not be redistributed as cached or archived data"](https://aqicn.org/api/tos/)
 - WAQI's data seems presented as "real-time", however there's no confirmed **update frequency** for specific cities.
 - There's no known **push** method to listen for data changes in WAQI's API, so we "pull" every 5 minutes via GET HTTP request.
+- Twitter needs to approve a development account. We don't know ETA.
+- How does Twitter detects Spam. Should there be any considerations?
 
 ### Supported use-cases
 - System is able to access AQI data from WAQI's programmatic API.
