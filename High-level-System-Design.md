@@ -236,7 +236,7 @@ Estiamted cost goes as follows (per supported city feed):
 -- **total cost**: ~$0.55USD x NumberCityFeeds Monthly(30 day).
 -- ** 30 day number of requests per City Feed **: 25920
 
-#### Lambda detailed pricing reference
+#### Lambda detailed pricing reference ([see Aws Lambda Pricing](https://aws.amazon.com/lambda/pricing/))
 Memory:  $0.0000002083 - 128MB memory on 100ms -> **0.00002083 per 10 seconds/128MB**
 Request: $0.20 per 1M requests 
 
