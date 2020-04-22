@@ -6,7 +6,7 @@
 - AQI: Air Quality Index
 - AWS: Amazon Web Services
 - API: application program interface
-- CityFeed: A city feed represents the collection of airquality data reported by stations within a city. For example, if Guadalajara City has "N" number of stations, Guadalajara's CityFeed would represent Guadalajara as a single city, witch all the Air quality data from these "N" stations.
+- CityFeed: A city feed represents the collection of airquality data reported by stations within a city(or in certain cases a Mexican State). For example, if Guadalajara City has "N" number of stations, Guadalajara's CityFeed would represent Guadalajara as a single city, witch all the Air quality data from these "N" stations.
 - DTO: Data transfer object
 - ETA: estimated time of arrival(used to describe how long something might take until it's done)
 - [Lambda](https://aws.amazon.com/lambda/): Aws solution to runcode in a serverless fashion(no servers required).
@@ -44,16 +44,17 @@ Additionally, this project targets the open-source software development communit
 
 ### Assumptions
 - This is a **high level** design, is not ment to hold specifics of implementation of the presented components on this system.
-- Each "feed" or "city feed" represents all the stations within a Mexican city.
+- Each "feed" or "city feed" represents all the stations within a Mexican city or in certain cases a Mexican state.
 - Mexico city is an exception and counts as 16 "feeds" due to it's town hall("delegaciones") system.
 - Adding support to a new city(becoming a "supported city feed") is treated as separate from this design, assume this is done manually. 
 - Data obtained from the **World Air Quality Project** programmatic API is considered the **source of truth**
-- Data retrieval frequency is initially set at **every 5 minutes** but this frequency may be configurable.
+- Data retrieval frequency is by default **every 5 minutes**, it is subject to change.
 - Notifications sent(ex. in the form of a Tweet) will be validated, won't send the same notification twice(only if there are changes).
 - Data communication between components will be by using DTOs. Future integrations may use DTO data structure to integrate.
 - For Rate limits at the "publisher" only Twitter's limits will be considered see[Twitters Limits](https://developer.twitter.com/en/docs/basics/rate-limits). As of 4/21/2020, the Tweet limit is 300 per hour.
 - As per WAQI's terms ["The data can not be redistributed as cached or archived data"](https://aqicn.org/api/tos/), however the way system stores data is to detect changes, and does not redistribute cached or archived data, only new information is published.
 - As per previously mentioned WAQI's terms, all messages/notifications that fail, will be discarded.
+- Next steps(Phase 2) section attempts to reflect feedback, is not to be considered **final**, it may be updated continuously.
 
 ### Limitations & Unknowns
 - WAQI's data seems presented as "real-time", however there's no confirmed **update frequency** for specific cities.
@@ -84,13 +85,26 @@ Additionally, this project targets the open-source software development communit
 
 ## Proposal
 ### Architecture
-The proposed system will used Cloud based services in AWS, it relies on Cloudwatch events to trigger periodic calls to the data source, and uses AWS Lambdas, SNS topics and SQS queues to deliver the data to its final destination.
+The proposed system will use a **Serverless** approach using AWS services. Architecture will be developed in multiple **phases**. This document covers **Phase 1**, although details for an upcomming are considered **out of scope**, notes for next steps will be considered as **Phase 2**.
+
+#### Phase 1 description (covered in this document)
+Relies on Cloudwatch events to trigger periodic calls to the data source, and uses AWS Lambdas, SNS topics and DynamoDB streams to deliver the data to its final destination. It also performs validations on it's first Lambda component, the **WaqiCityFeedLambda** which only stores information on DynamoDB if it meets the criteria of specific set of rules. Such rules may change within the system's implementation itself, the objective is to only notify on relevant, new information(relevant changes in data), and avoid spam.
+
+**Important Note:** upon review of 1st revision of this document, important feedback was obtained, this is out of scope for Phase 1. See Phase 2(next steps) for details.
+
+#### Phase 2(next steps)
+The following are features considered for upcoming development.
+- Error handling flow: consider use of **aws step functions** or equivalent, to properly handle failures of the components within the system.
+- SMS notification on failures: should failures occur, automatically notify the system's **owner** by using SMS.
+- Retry strategies: upon failures, system may retry within a determined period of time(ex. 3 minutes), and may re-attempt to continue the flow of the system, if it is meets validation criteria(ex. Relevant new information, not spam).
+- WaqiCityFeedLambda(s) will write to an SQS queue instead of writing directly into DynamoDB. This will open the possibility of having a new Lambda which can (within 1 execution), process batches of messages available in the SQS queue. Also opens the possibility of parallel execution, having multiple lambdas picking up messages from the same SQS queue.
+- **To be determined**: moving architecture to an Azure Cloud.
 
 #### Architecture diagram
 In the following diagram find the components that are both external and part of the the system.
 Note the following: The project will be divided in 2 phases. Due to development limitations, previously obtained feedback might be applied as possible. This document's emphasis relies on **Phase 1** of the system, and will have the following architecture.
 
-#### Phase 1 Diagram
+#### Diagram
 
 ![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX-phase1.svg)
 
