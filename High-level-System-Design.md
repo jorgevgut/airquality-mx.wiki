@@ -92,7 +92,7 @@ Note the following: The project will be divided in 2 phases. Due to development 
 
 #### Phase 1 Diagram
 
-![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX-phase1-diagram.svg)
+![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX-phase1.svg)
 
 ##### External components:
 - **WAQI API**: source of data through a JSON API, it is limited to 1000 requests per second.
