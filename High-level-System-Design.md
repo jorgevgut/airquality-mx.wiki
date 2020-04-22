@@ -25,6 +25,7 @@
     - WaqiCityFeed Lambda: lambda can gather feed from multiple cities at once, number of cities may be selected judisciosly based on total stations across all cities.
     - Added assumptions/unknowns: cost updates
     - System Architecture Diagram (phase 1) and component descriptions
+    - Included **Next steps** as "Phase 2"
     - Updated definitions
 
 
