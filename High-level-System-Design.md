@@ -258,10 +258,17 @@ See **assumptions** I'm just one developer, so I'll keep this simple.
 - Publish process on yotube -> not even god knows
 
 ## Costs
-### Monthly Cost (30 day) (design v2)
-Exact cost be calculated. Estimates asume a reduction of aprox. 3x from initial cost estimation.
-Assumed cost -> aprox Up to **$20.00** for 100 cities 
-### Monthly Cost (30 day) (initial design v1)
+### Monthly Cost (30 day) (Phase 1)
+**Exact cost be calculated** as not enough data is available to estimate accurately. However, based on initial calculation(first draft), an educated guess suggest a reduction of aprox 2x.
+Assumed cost -> aprox Up to **$40.00** for 100 cities 
+
+#### Current considerations and knowns for updated cost assumptions
+**Notes:**
+- DynamoDB costs: Upon testing, costs are significantly low to perform a reliable calculation, as shown in the following image. Each execution shows minimal usage on write units (same is for read units) used to calculate cost.
+![Initial write capacity used](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/Capture+Dynamo+Write+capacity+used.JPG)
+- Significant reduction on Lambda costs: Initially, a Lambda request was considered per cityFeed. Updated design allows using a single request for multiple(limit is undetermined) cities, which translates to savings in time of execution and number of requests used by the overall system.
+
+### Monthly Cost (30 day) (calculated on first draft of this proposal)
 _Costs exclude email/sms publishing_
 - Up to **$20.66** (Mexico city, Guadalajara, Monterrey)
 - Up to **$58.63** for 100 cities (Mexico city is special case, counts as 16 cities on its own)
