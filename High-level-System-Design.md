@@ -132,11 +132,12 @@ Note the following: The project will be divided in 2 phases. Due to development 
 ##### External components:
 - **WAQI API**: source of data through a JSON API, it is limited to 1000 requests per second.
 - **Twitter**: Platform where a "Twitter Publisher" lambda would post tweets.
-- **Other**: Any email platform that would require it's own lambda or mechanism in order to send in notifications.
+- **Other**: Any other platform(like sms, email, etc..) that would require it's own lambda or mechanism in order to send in notifications.
 
 #### Owned components:
 - **WAQI CityFeed Lambda**: Triggered every 5 minutes by a programmatic Cloudwatch event, This lambda performs one or more GET requests to the WAQI API to obtain data for a single city feed. If a city has **N** air stations collecting data, the lambda would perform 10 requets(one per station) to gather complete data for such city. Data will be packed in a single JSON object defined by an ownder DTO and store it on DynamoDB(Feed Stream).
-- **Feed Stream**: will serve as delivery mechanism for raw city feed data obtained by WAQI CityFeed Lambda. They way it works is that as a DynamoDB database, in can trigger events when a determined record changes. This is done by using a unique Key value supported by DTO.
+
+- **DynamoDB Airquality Table(with feed Stream)**: will serve as delivery mechanism for raw city feed data obtained by WAQI CityFeed Lambda. They way it works is that as a DynamoDB database, in can trigger events when a determined record changes. This is done by using a unique Key value supported by DTO.
 
 - **Feed Processor Lambda**: consumes CityFeed Streams event changes and retrieves feed value from DynamoDB, then processes them to produce a Notification object. Notification object which contains the final notification message. Feed Processor Lambda will publish this to one or more SNS topics for publishing through different delivery methods. Feed Processor Lambda also applies validation and rules to determine if a notification is suitable to be sent within a channel. For example. If notification is to be sent through Twitter via it's SNS topic, the notification sent through SNS will be within the character limit of such platform, and might be published at a specific frequency to prevent spam(as defined by such platform).
 
