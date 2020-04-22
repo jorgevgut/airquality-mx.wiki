@@ -1,23 +1,31 @@
 # AirQualityMx high level system design
 
 ### Definitions Acronyms
+**Note: many of these terms require knowledge on AWS Services and Products, for more information refer to https://aws.amazon.com/**
+
 - AQI: Air Quality Index
 - AWS: Amazon Web Services
 - API: application program interface
 - DTO: Data transfer object
 - ETA: estimated time of arrival(used to describe how long something might take until it's done)
-- SQS: Simple Queue Service (from AWS)
-- SNS: Simple notification service(from AWS)
+- [Lambda](https://aws.amazon.com/lambda/): Aws solution to runcode in a serverless fashion(no servers required).
+- [SQS](https://aws.amazon.com/sqs/): Simple Queue Service (from AWS)
+- [SNS](https://aws.amazon.com/sns): Simple notification service(from AWS)
+- [Dynamo DB](https://aws.amazon.com/dynamodb/): A No-SQL database product from AWS
+- Dynamo DB Streams: it's a notification mechanism that allows to send a DynamoDB item to any listening service in AWS, triggered when Dynamo DB detects changes on such item.
 - US EPA: United States Environmental Protection Agency
 - MIT License: Permissive License by Massachusetts Institute of Technology used in open-source software.
 - WAQI: [The World Air Quality Index project](https://waqi.info/)
 - City feed: represents the data feed from a supported city, includes one or more stations.
+
 ### Change log (since [rev 1](https://github.com/jorgevgut/airquality-mx/wiki/High-level-System-Design/7226cfd5db455ce390dac95eaa6b4457d77fbee5))
 - revision 2:
     - Feed stream: replaces City feed SQS to publish new feeds, and triggers events when record change is detected.
     - WaqiCityFeed Lambda: lambda can gather feed from multiple cities at once, number of cities may be selected judisciosly based on total stations across all cities.
     - Added assumptions/unknowns: cost updates
-    - TODO: update System Architecture Diagram
+    - System Architecture Diagram (phase 1) and component descriptions
+    - Updated definitions
+
 
 ### Abstract
 This project aims to use public data of air quality stations located in Mexico, and use this data to send notifications to a given user in a near-realtime fashion. The system will be Cloud based and notifications may be published to the public while providing corresponding attribution(s) to the data source(s).
@@ -39,32 +47,38 @@ Additionally, this project targets the open-source software development communit
 - Mexico city is an exception and counts as 16 "feeds" due to it's town hall("delegaciones") system.
 - Adding support to a new city(becoming a "supported city feed") is treated as separate from this design, assume this is done manually. 
 - Data obtained from the **World Air Quality Project** programmatic API is considered the **source of truth**
-- Data retrieval frequency is initially set at **every 5 minutes**.
+- Data retrieval frequency is initially set at **every 5 minutes** but this frequency may be configurable.
 - Notifications sent(ex. in the form of a Tweet) will be validated, won't send the same notification twice(only if there are changes).
 - Data communication between components will be by using DTOs. Future integrations may use DTO data structure to integrate.
+- For Rate limits at the "publisher" only Twitter's limits will be considered see[Twitters Limits](https://developer.twitter.com/en/docs/basics/rate-limits). As of 4/21/2020, the Tweet limit is 300 per hour.
+- As per WAQI's terms ["The data can not be redistributed as cached or archived data"](https://aqicn.org/api/tos/), however the way system stores data is to detect changes, and does not redistribute cached or archived data, only new information is published.
+- As per previously mentioned WAQI's terms, all messages/notifications that fail, will be discarded.
 
 ### Limitations & Unknowns
-- As per WAQI's terms ["The data can not be redistributed as cached or archived data"](https://aqicn.org/api/tos/)
 - WAQI's data seems presented as "real-time", however there's no confirmed **update frequency** for specific cities.
 - There's no known **push** method to listen for data changes in WAQI's API, so we "pull" every 5 minutes via GET HTTP request.
-- Twitter needs to approve a development account. We don't know ETA.
+- Twitter needs to approve a development account. ETA is not known.
 - How does Twitter detects Spam. Should there be any considerations?
 
 ### Supported use-cases
 - System is able to access AQI data from WAQI's programmatic API.
-- Users can be notified when any station located in a determined city reaches 51 points or more in the [AQI scale](https://aqicn.org/scale/)
+- Users can be notified when any station located in a determined city show changes in respect to air quality and will use [AQI scale](https://aqicn.org/scale/)
+- Specific rules that determine wether or not a notification should be published, should prevent spam(Not publishing same notification more than once or avoid publishing too frequently).
 - Users are notified via twitter(users should follow a determined Twitter account to access messages)
 - Notified users can access a text message containing the AQI, Air Pollution Level(Good, Moderate, Unhealthy for sensitive groups, Unhealthy and Very Unhealthy) according to the [AQI scale](https://aqicn.org/scale/)
 - System is able to publish text messages as tweets on a determined twitter account with AQI 
 - Text messages delivered by the System must include attribution to WAQI and any other data source(such as, but not limited to organizations, institutions, public APIs, person/people, etc).
-- System design should to support **email** notifications in the long term.
+- In case of failure, message notifications must be discarded
 
 ### Out of scope
-- Any form of user data collection: no data will be collected at this stage. However if a thirdparty uses the source code of this project under the terms of the MIT License, they might be able to do so.
+- Any form of user data collection: no data will be collected in this project.
 - Notifications messages specific to an individual "station" within a city.
 - Notifications on areas that are not located in Mexico.
 - Search/Lookup functionality
+- Email notifications are out of scope
 - Automation of setup for adding support of cities.
+- Error handling
+- Retry mechanisms
 
 ## Proposal
 ### Architecture
@@ -72,20 +86,23 @@ The proposed system will used Cloud based services in AWS, it relies on Cloudwat
 
 #### Architecture diagram
 In the following diagram find the components that are both external and part of the the system.
+Note the following: The project will be divided in 2 phases. Due to development limitations, previously obtained feedback might be applied as possible. This document's emphasis relies on **Phase 1** of the system, and will have the following architecture.
 
-![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX.png)
+#### Phase 1 Diagram
+![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX-Phase2+diagram.svg)
 
 ##### External components:
 - **WAQI API**: source of data through a JSON API, it is limited to 1000 requests per second.
 - **Twitter**: Platform where a "Twitter Publisher" lambda would post tweets.
-- **Other/Email**: Any email platform that would require it's own lambda or mechanism in order to send in notifications.
+- **Other**: Any email platform that would require it's own lambda or mechanism in order to send in notifications.
 
 #### Owned components:
 - **WAQI CityFeed Lambda**: Triggered every 5 minutes by a programmatic Cloudwatch event, This lambda performs one or more GET requests to the WAQI API to obtain data for a single city feed. If a city has **N** air stations collecting data, the lambda would perform 10 requets(one per station) to gather complete data for such city. Data will be packed in a single JSON object defined by an ownder DTO and store it on DynamoDB(Feed Stream).
 - **Feed Stream**: will serve as delivery mechanism for raw city feed data obtained by WAQI CityFeed Lambda. They way it works is that as a DynamoDB database, in can trigger events when a determined record changes. This is done by using a unique Key value supported by DTO.
-- **Feed Processor Lambda**: consumes CityFeed Streams event changes and retrieves feed value from DynamoDB, then processes them to produce a Notification object. Notification object which contains the final notification message. Feed Processor Lambda will publish this to one or more SNS topics for publishing through different delivery methods.
 
-- **Publisher SNS Topics**: each publisher sns topics represents a delivery mechanism of a notification, as such a Twitter publisher SNS topic should be consumed by a subscriber(lambda) capable of delivering the message to the Twitter platform. This pattern allow extension of other specialized delivery mechanisms, such as emal, or any other not yet implemented.
+- **Feed Processor Lambda**: consumes CityFeed Streams event changes and retrieves feed value from DynamoDB, then processes them to produce a Notification object. Notification object which contains the final notification message. Feed Processor Lambda will publish this to one or more SNS topics for publishing through different delivery methods. Feed Processor Lambda also applies validation and rules to determine if a notification is suitable to be sent within a channel. For example. If notification is to be sent through Twitter via it's SNS topic, the notification sent through SNS will be within the character limit of such platform, and might be published at a specific frequency to prevent spam(as defined by such platform).
+
+- **Publisher SNS Topics**: each publisher sns topics represents a delivery mechanism of a notification, as such a Twitter publisher SNS topic should be consumed by a subscriber(lambda) capable of delivering the message to the Twitter platform. This pattern allow extension of other specialized delivery mechanisms.
 
 - **Publisher Lambdas**: a publisher lambda funcions consumes a designed SNS topic, to obtain the notification message and executes the logic to deliver it to it's final recipient. An example of a publisher Lambda, is a Twitter Publisher lambda, which should be capable of taking any message received through the SNS topic, and publish it directly on the Twitter platform, for instance, through a "tweet" of a determined account.
 
