@@ -80,6 +80,7 @@ Additionally, this project targets the open-source software development communit
 - Automation of setup for adding support of cities.
 - Error handling
 - Retry mechanisms
+- As system will be divided in multiple development phases, Cost calculation won't be updated from initial calculation, which represents a Worst Case Scenario.
 
 ## Proposal
 ### Architecture
