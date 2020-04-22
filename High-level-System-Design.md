@@ -6,6 +6,7 @@
 - AQI: Air Quality Index
 - AWS: Amazon Web Services
 - API: application program interface
+- CityFeed: A city feed represents the collection of airquality data reported by stations within a city. For example, if Guadalajara City has "N" number of stations, Guadalajara's CityFeed would represent Guadalajara as a single city, witch all the Air quality data from these "N" stations.
 - DTO: Data transfer object
 - ETA: estimated time of arrival(used to describe how long something might take until it's done)
 - [Lambda](https://aws.amazon.com/lambda/): Aws solution to runcode in a serverless fashion(no servers required).
@@ -89,6 +90,7 @@ In the following diagram find the components that are both external and part of 
 Note the following: The project will be divided in 2 phases. Due to development limitations, previously obtained feedback might be applied as possible. This document's emphasis relies on **Phase 1** of the system, and will have the following architecture.
 
 #### Phase 1 Diagram
+
 ![airQuality-mx-design](https://shared-jogeavi.s3-us-west-2.amazonaws.com/public-read/AirQuality-MX-Phase2+diagram.svg)
 
 ##### External components:
