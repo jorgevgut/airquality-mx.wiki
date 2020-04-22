@@ -4,6 +4,21 @@
 - [Change Log](#change-log-since-rev-1)
 - [Abstract](#abstract)
 - [Goal/Objectives](#goalobjectives)
+    - [StakeHolders](#stakeholders)
+- [Assumptions](#assumptions)
+- [Limitations & Unknowns](#limitations--unknowns)
+- [Out of Scope](out-of-scope)
+- [Proposal](#proposal)
+    - [Architecture](#architecture)
+        - Phase 1: description
+        - Phase 2: nex steps
+        - [Architecture Diagram description](#architecture-diagram)
+        - Architecture Diagram
+        - [External components](#external-components)
+        - [Owned components](#owned-components)
+        - [End-to-End flow:Sequence Diagram](#end-to-end-flow-of-notifications-sequence-diagram)
+    - [Data Structures](#data-structures)
+- [Costs](#costs)
 
 ### Definitions and Acronyms
 **Note: many of these terms require knowledge on AWS Services and Products, for more information refer to https://aws.amazon.com/**
