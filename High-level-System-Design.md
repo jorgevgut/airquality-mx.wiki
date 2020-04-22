@@ -251,7 +251,7 @@ SnsPublisher->PublisherLambda: pass notification
 ```
 
 #### CityFeed DTO definition
-![CityFeed.cs source code](https://raw.githubusercontent.com/jorgevgut/airquality-mx/master/src/AirQuality/Model/DTO/CityFeed.cs)
+[CityFeed.cs source code](https://github.com/jorgevgut/airquality-mx/blob/master/src/AirQuality/Model/DTO/CityFeed.cs)
 
 **Note: it was decided that specific structures in this project a not part of this high level design.**
 
